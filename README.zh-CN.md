@@ -15,6 +15,7 @@
 | **架构与工程红线** | `docs/ARCHITECTURE.md`, `docs/CI_GUARDRAILS.md` | 零托管只读平台架构及单文件 <= 500 行、零警告 CI 规范。 |
 | **投资人门户设计系统** | `portal-demo/index.html` | 零 CDN、中英双语的轻量投资人首页演示（纯模拟示例数据）。 |
 | **浏览器离线 WebCrypto 核验器** | `portal-demo/verify.html` | 单文件零 CDN 网页核验器，使用浏览器原生 `crypto.subtle` SHA-256 本地复核 `/proof` JSON 或原始账本文件。 |
+| **公开舰队一键验真脚本** | `scripts/verify_live_fleet.sh` | 零外部依赖 Shell 审计脚本（仅需 `curl` + `jq` + `shasum`），自动拉取 `/api/v1/public/fleet` 与各流 `/proof` 并本地复算全部 SHA-256 承诺。 |
 
 ## 快速离线验真
 
@@ -22,6 +23,8 @@
 cargo test --workspace
 cargo run -p meridian-verify -- /path/to/run_dir --expected-composite <64位SHA256>
 cargo run -p meridian-verify -- --proof-json /path/to/proof.json
+cargo run -p meridian-verify -- --batch /path/to/proof_a.json /path/to/run_b_dir
+bash scripts/verify_live_fleet.sh https://515858.xyz
 ```
 
 也可以直接用浏览器打开 `portal-demo/verify.html`，无需信任服务端，本地一键复核任意 `/proof` 存证 JSON 或本地原始三文件。

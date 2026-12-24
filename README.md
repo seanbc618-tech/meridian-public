@@ -17,6 +17,7 @@ This public repository publishes the open, auditable components of Meridian—**
 | **Architecture & Guardrails** | `docs/ARCHITECTURE.md`, `docs/CI_GUARDRAILS.md` | Non-custodial read-only platform architecture and 500-line/file CI quality standards. |
 | **Investor Portal Showcase** | `portal-demo/index.html` | Zero-CDN, bilingual (ZH/EN) investor landing page design system using synthetic demonstration data. |
 | **Offline WebCrypto Verifier** | `portal-demo/verify.html` | Single-file, zero-CDN browser verifier using native `crypto.subtle` SHA-256 to audit `/proof` JSON or raw bundle files offline. |
+| **Live Fleet Auditor Script** | `scripts/verify_live_fleet.sh` | Zero-dependency shell auditor (`curl` + `jq` + `shasum`) that independently verifies every published stream on `/api/v1/public/fleet` and `/proof?product=<slug>`. |
 
 ## Quick Start: Verify an Audit Bundle Offline
 
@@ -24,6 +25,8 @@ This public repository publishes the open, auditable components of Meridian—**
 cargo test --workspace
 cargo run -p meridian-verify -- /path/to/run_dir --expected-composite <64-char-sha256>
 cargo run -p meridian-verify -- --proof-json /path/to/proof.json
+cargo run -p meridian-verify -- --batch /path/to/proof_a.json /path/to/run_b_dir
+bash scripts/verify_live_fleet.sh https://515858.xyz
 ```
 
 Or open `portal-demo/verify.html` directly in your browser to verify any `/proof` JSON or raw `state.json` / `events.jsonl` / `snapshots.jsonl` bundle locally without trusting any backend.
