@@ -2,6 +2,7 @@
 
 [![Rust](https://img.shields.io/badge/Rust-Zero--Dependency-111317?style=flat-square)](#)
 [![License: MIT](https://img.shields.io/badge/License-MIT-058374?style=flat-square)](LICENSE)
+[![Meridian Live Proof](https://515858.xyz/badge.svg)](https://515858.xyz/proof)
 
 English | [简体中文](README.zh-CN.md)
 

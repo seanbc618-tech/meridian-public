@@ -1,5 +1,7 @@
 # Meridian Public · 密码学存证核验套件与投资人门户设计
 
+[![Meridian Live Proof](https://515858.xyz/badge.svg)](https://515858.xyz/proof)
+
 [English](README.md) | 简体中文
 
 **Meridian** 是一套面向跨市场中性收益追踪的零托管透明审计与投资人展示平台。
