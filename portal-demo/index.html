@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>MERIDIAN · Investor Portal Design System Demo</title>
+<style>
+:root{--bg:#f6faff;--ink:#111317;--muted:#526071;--line:#d8e4f2;--card:rgba(255,255,255,.82);--green:#058374;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC",sans-serif;color:var(--ink);
+  background:radial-gradient(circle at 12% 8%,#cfe5ff 0%,transparent 36%),radial-gradient(circle at 88% 12%,#dbeeff 0%,transparent 38%),linear-gradient(180deg,#f6faff,#eef5ff 55%,#fff);min-height:100vh}
+.wrap{max-width:1040px;margin:auto;padding:0 24px}
+header{position:sticky;top:0;backdrop-filter:blur(12px);background:rgba(246,250,255,.78);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;height:66px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.04em}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:11px 22px;border-radius:999px;border:1px solid rgba(17,19,23,.16);background:rgba(255,255,255,.8);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.hero{text-align:center;padding:72px 0 40px;max-width:820px;margin:auto}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;border:1px solid #c5daf4;background:rgba(255,255,255,.75);color:#2c527c;font-size:13px;font-weight:600}
+h1{font-size:clamp(32px,5vw,56px);letter-spacing:-.03em;line-height:1.18;margin:22px 0 16px}
+.sub{color:var(--muted);font-size:17px;max-width:620px;margin:0 auto 26px}
+.acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.term{background:#0d0e12;color:#f5f7ff;border-radius:24px;padding:20px;margin:40px auto 0;border:1px solid #292d37;box-shadow:0 28px 60px -26px rgba(40,67,100,.45)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,255,255,.12);font-family:var(--mono)}
+.kpis strong{display:block;font-size:22px;margin-top:4px;color:#61e6c1}
+.kpis small{color:#9ca8bf;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:64px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
+.card h3{font-size:18px;margin-bottom:8px}
+.card p{color:var(--muted);font-size:14px}
+footer{text-align:center;padding:36px 0 48px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media(max-width:720px){.grid,.kpis{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><div class="brand">MERIDIAN</div><a class="btn primary" href="https://515858.xyz" target="_blank" rel="noopener">Open Live Portal ↗</a></div></header>
+<main class="wrap">
+  <section class="hero">
+    <span class="pill">Synthetic Demo · Zero-CDN Design System</span>
+    <h1>不赌币价涨跌，全自动赚取跨市场稳健收益</h1>
+    <p class="sub">一边买入现货、一边等额对冲合约，币价波动相互抵消；资金全程留在您自己的链上合约或交易所账户。</p>
+    <div class="acts">
+      <a class="btn primary" href="https://515858.xyz" target="_blank" rel="noopener">访问公开门户 ↗</a>
+      <a class="btn" href="https://515858.xyz/tearsheet" target="_blank" rel="noopener">查看公开月报 ↗</a>
+    </div>
+    <div class="term">
+      <svg viewBox="0 0 760 150" width="100%" aria-label="Synthetic Demo Curve">
+        <path d="M20 130 L140 116 L280 96 L420 76 L580 54 L740 30" fill="none" stroke="#61e6c1" stroke-width="3"/>
+        <path d="M20 90 L140 42 L280 112 L420 68 L580 120 L740 58" fill="none" stroke="#96b4ff" stroke-width="2" stroke-dasharray="5 4"/>
+      </svg>
+      <div class="kpis">
+        <div><small>DEMO UPTIME</small><strong>168.0 h</strong></div>
+        <div><small>DEMO MAX DD</small><strong>0.22%</strong></div>
+        <div><small>OFFLINE PROOF</small><strong>SHA-256</strong></div>
+      </div>
+    </div>
+  </section>
+  <section class="grid">
+    <article class="card"><h3>01 · 本金零托管</h3><p>资金留在链上合约或本人账户，平台仅提供只读分析与核验视图。</p></article>
+    <article class="card"><h3>02 · 离线可验真</h3><p>使用本仓库零依赖 Rust 工具 <code>meridian-verify</code> 随时独立复算 SHA-256 账本指纹。</p></article>
+    <article class="card"><h3>03 · 压力测试公开</h3><p>同步展示滑点与延迟折价模型，用最保守的口径衡量每一份数据。</p></article>
+  </section>
+  <footer>MERIDIAN PUBLIC SHOWCASE · Synthetic Demo Data · <code>orders_submitted: false</code></footer>
+</main>
+</body>
+</html>

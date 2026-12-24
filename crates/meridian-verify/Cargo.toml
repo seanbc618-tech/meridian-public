@@ -1,0 +1,8 @@
+[package]
+name = "meridian-verify"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Zero-dependency offline SHA-256 track-record proof verifier for Meridian paper-run bundles"
+
+[dependencies]
