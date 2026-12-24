@@ -1,8 +1,10 @@
-use meridian_verify::{ct_eq, verify_bundle};
+use meridian_verify::{ct_eq, verify_bundle, verify_proof_json};
 use std::{env, path::Path, process};
 
 fn usage() -> ! {
-    eprintln!("Usage: meridian-verify <run_dir> [--expected-composite <sha256_hex>]");
+    eprintln!("Usage:");
+    eprintln!("  meridian-verify <run_dir> [--expected-composite <sha256_hex>]");
+    eprintln!("  meridian-verify --proof-json <proof.json> [--expected-composite <sha256_hex>]");
     process::exit(2);
 }
 
@@ -11,9 +13,17 @@ fn main() {
     if args.is_empty() || args.iter().any(|a| a == "-h" || a == "--help") {
         usage();
     }
-    let run_dir = Path::new(&args[0]);
+    let (proof_json_mode, target_idx) = if args[0] == "--proof-json" {
+        if args.len() < 2 {
+            usage();
+        }
+        (true, 1)
+    } else {
+        (false, 0)
+    };
+    let target = Path::new(&args[target_idx]);
     let mut expected: Option<String> = None;
-    let mut i = 1;
+    let mut i = target_idx + 1;
     while i < args.len() {
         match args[i].as_str() {
             "--expected-composite" if i + 1 < args.len() => {
@@ -24,7 +34,11 @@ fn main() {
         }
     }
 
-    let report = match verify_bundle(run_dir) {
+    let report = match if proof_json_mode {
+        verify_proof_json(target)
+    } else {
+        verify_bundle(target)
+    } {
         Ok(r) => r,
         Err(e) => {
             eprintln!("VERIFICATION FAILED: {e}");

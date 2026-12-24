@@ -261,6 +261,110 @@ pub fn verify_bundle(run_dir: &Path) -> io::Result<BundleVerification> {
     })
 }
 
+fn is_hex64(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+fn extract_json_str(haystack: &str, key: &str) -> Option<String> {
+    let needle = format!("\"{key}\"");
+    let idx = haystack.find(&needle)?;
+    let rest = haystack[idx + needle.len()..].trim_start();
+    let rest = rest.strip_prefix(':')?.trim_start();
+    let rest = rest.strip_prefix('"')?;
+    let end = rest.find('"')?;
+    Some(rest[..end].to_owned())
+}
+
+fn extract_file_sha256(haystack: &str, filename: &str) -> Option<String> {
+    let needle = format!("\"{filename}\"");
+    let mut pos = 0usize;
+    let mut found: Option<String> = None;
+    while let Some(rel) = haystack[pos..].find(&needle) {
+        let start = pos + rel + needle.len();
+        let window_end = (start + 400).min(haystack.len());
+        let slice = &haystack[start..window_end];
+        let obj_end = slice.find('}').unwrap_or(slice.len());
+        if let Some(sha) = extract_json_str(&slice[..obj_end], "sha256") {
+            let lower = sha.to_ascii_lowercase();
+            if is_hex64(&lower) {
+                if found.is_some() {
+                    return None; // duplicate
+                }
+                found = Some(lower);
+            }
+        }
+        pos = start;
+    }
+    found
+}
+
+/// Offline zero-dependency verification of a published `/proof` JSON file.
+pub fn verify_proof_json(path: &Path) -> io::Result<BundleVerification> {
+    let meta = fs::symlink_metadata(path)?;
+    if !meta.is_file() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "proof json must be a regular file (symlinks rejected)",
+        ));
+    }
+    let text = fs::read_to_string(path)?;
+    if !text.contains("\"orders_submitted\":false")
+        && !text.contains("\"orders_submitted\": false")
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "proof json must declare orders_submitted: false",
+        ));
+    }
+    if text.contains("\"invariant_ok\":false") || text.contains("\"invariant_ok\": false") {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "proof json invariant_ok must not be false",
+        ));
+    }
+    let run_id = extract_json_str(&text, "run_id")
+        .filter(|s| !s.trim().is_empty())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing run_id"))?;
+    let declared = extract_json_str(&text, "composite_proof_sha256")
+        .map(|s| s.to_ascii_lowercase())
+        .filter(|s| is_hex64(s))
+        .ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidData, "missing composite_proof_sha256")
+        })?;
+    let mut files = Vec::with_capacity(3);
+    for name in REQUIRED_FILES {
+        let sha = extract_file_sha256(&text, name).ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("missing or duplicate valid sha256 for {name}"),
+            )
+        })?;
+        files.push(FileDigest {
+            name: name.to_owned(),
+            bytes: 0,
+            lines: 0,
+            sha256: sha,
+        });
+    }
+    let canonical = format!(
+        "{run_id}|{}|{}|{}|false",
+        files[0].sha256, files[1].sha256, files[2].sha256
+    );
+    let computed = hex_encode(&sha256(canonical.as_bytes()));
+    if !ct_eq(computed.as_bytes(), declared.as_bytes()) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("composite_proof_sha256 mismatch: declared {declared}, computed {computed}"),
+        ));
+    }
+    Ok(BundleVerification {
+        run_id,
+        orders_submitted: false,
+        files,
+        composite_proof_sha256: computed,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -309,5 +413,32 @@ mod tests {
         assert_ne!(v1.composite_proof_sha256, v2.composite_proof_sha256);
 
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn proof_json_verification_validates_and_rejects_tamper() {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!("proof_json_{nanos}.json"));
+        let s = hex_encode(&sha256(b"state"));
+        let e = hex_encode(&sha256(b"events"));
+        let n = hex_encode(&sha256(b"snaps"));
+        let comp = hex_encode(&sha256(format!("run_demo|{s}|{e}|{n}|false").as_bytes()));
+        let valid = format!(
+            r#"{{"orders_submitted":false,"invariant_ok":true,"run_id":"run_demo","files":[{{"name":"state.json","sha256":"{s}"}},{{"name":"events.jsonl","sha256":"{e}"}},{{"name":"snapshots.jsonl","sha256":"{n}"}}],"composite_proof_sha256":"{comp}"}}"#
+        );
+        fs::write(&path, &valid).unwrap();
+        let ok = verify_proof_json(&path).unwrap();
+        assert_eq!(ok.composite_proof_sha256, comp);
+
+        fs::write(&path, valid.replace(&comp, &"0".repeat(64))).unwrap();
+        assert!(verify_proof_json(&path).is_err());
+
+        fs::write(&path, valid.replace("false", "true")).unwrap();
+        assert!(verify_proof_json(&path).is_err());
+
+        let _ = fs::remove_file(&path);
     }
 }
