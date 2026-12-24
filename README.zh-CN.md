@@ -19,6 +19,7 @@
 ```bash
 cargo test --workspace
 cargo run -p meridian-verify -- /path/to/run_dir --expected-composite <64位SHA256>
+cargo run -p meridian-verify -- --proof-json /path/to/proof.json
 ```
 
 也可以直接用浏览器打开 `portal-demo/verify.html`，无需信任服务端，本地一键复核任意 `/proof` 存证 JSON 或本地原始三文件。
@@ -30,5 +31,6 @@ cargo run -p meridian-verify -- /path/to/run_dir --expected-composite <64位SHA2
   - `/realism` — 执行真实度与滑点折价压力测试
   - `/compare` — 多流脱敏 A/B 对照 JSON
   - `/tearsheet` — 双语可打印机构月报
+  - `/openapi.json` — OpenAPI 3.1 机器可读接口规范
 
 > **声明**：所有公开接口均为严格只读模拟追踪（`orders_submitted: false`），未提交交易订单，历史或模拟数据不构成未来收益承诺。

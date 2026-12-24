@@ -22,6 +22,7 @@ This public repository publishes the open, auditable components of Meridian—**
 ```bash
 cargo test --workspace
 cargo run -p meridian-verify -- /path/to/run_dir --expected-composite <64-char-sha256>
+cargo run -p meridian-verify -- --proof-json /path/to/proof.json
 ```
 
 Or open `portal-demo/verify.html` directly in your browser to verify any `/proof` JSON or raw `state.json` / `events.jsonl` / `snapshots.jsonl` bundle locally without trusting any backend.
@@ -33,5 +34,6 @@ Or open `portal-demo/verify.html` directly in your browser to verify any `/proof
   - `/realism` — Execution realism & haircut stress audit JSON
   - `/compare` — Side-by-side redacted A/B strategy comparison JSON
   - `/tearsheet` — Bilingual printable institutional tearsheet
+  - `/openapi.json` — OpenAPI 3.1 machine-readable API specification
 
 > **Note:** All public reporting endpoints are strictly read-only (`orders_submitted: false`). Historical or simulated telemetry does not guarantee future returns.
