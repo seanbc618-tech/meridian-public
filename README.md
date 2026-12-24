@@ -36,6 +36,7 @@ Or open `portal-demo/verify.html` directly in your browser to verify any `/proof
   - `/compare` — Side-by-side redacted A/B comparison with paired Student-t overlap significance
   - `/tearsheet` — Bilingual printable institutional tearsheet
   - `/badge.svg` — Live verified proof & uptime SVG badge
-  - `/openapi.json` — OpenAPI 3.1 machine-readable API specification (34 routes)
+  - `/api/v1/public/fleet` — Redacted multi-stream fleet health & SHA-256 status JSON (`ETag` / `304`)
+  - `/openapi.json` — OpenAPI 3.1 machine-readable API specification (36 routes)
 
 > **Note:** All public reporting endpoints are strictly read-only (`orders_submitted: false`). Historical or simulated telemetry does not guarantee future returns.

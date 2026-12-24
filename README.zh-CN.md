@@ -34,6 +34,7 @@ cargo run -p meridian-verify -- --proof-json /path/to/proof.json
   - `/compare` — 多流脱敏 A/B 对照（含重叠窗口配对 Student-t 显著性检验）
   - `/tearsheet` — 双语可打印机构月报
   - `/badge.svg` — 实时 SHA-256 存证与在线率 SVG 徽章
-  - `/openapi.json` — OpenAPI 3.1 机器可读接口规范（34 条路由）
+  - `/api/v1/public/fleet` — 多流脱敏舰队健康与存证摘要 JSON（支持 `ETag` / `304`）
+  - `/openapi.json` — OpenAPI 3.1 机器可读接口规范（36 条路由）
 
 > **声明**：所有公开接口均为严格只读模拟追踪（`orders_submitted: false`），未提交交易订单，历史或模拟数据不构成未来收益承诺。
