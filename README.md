@@ -15,6 +15,7 @@ This public repository publishes the open, auditable components of Meridian—**
 | **Audit & Realism Spec** | `docs/PROOF_SPEC.md` | Exact byte-level commitment format and execution haircut stress-test methodology. |
 | **Architecture & Guardrails** | `docs/ARCHITECTURE.md`, `docs/CI_GUARDRAILS.md` | Non-custodial read-only platform architecture and 500-line/file CI quality standards. |
 | **Investor Portal Showcase** | `portal-demo/index.html` | Zero-CDN, bilingual (ZH/EN) investor landing page design system using synthetic demonstration data. |
+| **Offline WebCrypto Verifier** | `portal-demo/verify.html` | Single-file, zero-CDN browser verifier using native `crypto.subtle` SHA-256 to audit `/proof` JSON or raw bundle files offline. |
 
 ## Quick Start: Verify an Audit Bundle Offline
 
@@ -23,11 +24,14 @@ cargo test --workspace
 cargo run -p meridian-verify -- /path/to/run_dir --expected-composite <64-char-sha256>
 ```
 
+Or open `portal-demo/verify.html` directly in your browser to verify any `/proof` JSON or raw `state.json` / `events.jsonl` / `snapshots.jsonl` bundle locally without trusting any backend.
+
 ## Live Showcase
 
 - Public investor portal & audit endpoints: **https://515858.xyz**
   - `/proof` — SHA-256 cryptographic commitment JSON
   - `/realism` — Execution realism & haircut stress audit JSON
+  - `/compare` — Side-by-side redacted A/B strategy comparison JSON
   - `/tearsheet` — Bilingual printable institutional tearsheet
 
 > **Note:** All public reporting endpoints are strictly read-only (`orders_submitted: false`). Historical or simulated telemetry does not guarantee future returns.

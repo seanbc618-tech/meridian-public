@@ -12,6 +12,7 @@
 | **存证与压力测试规范** | `docs/PROOF_SPEC.md` | 字节级账本指纹拼接规则与滑点/延迟折价压力测试公开公式。 |
 | **架构与工程红线** | `docs/ARCHITECTURE.md`, `docs/CI_GUARDRAILS.md` | 零托管只读平台架构及单文件 <= 500 行、零警告 CI 规范。 |
 | **投资人门户设计系统** | `portal-demo/index.html` | 零 CDN、中英双语的轻量投资人首页演示（纯模拟示例数据）。 |
+| **浏览器离线 WebCrypto 核验器** | `portal-demo/verify.html` | 单文件零 CDN 网页核验器，使用浏览器原生 `crypto.subtle` SHA-256 本地复核 `/proof` JSON 或原始账本文件。 |
 
 ## 快速离线验真
 
@@ -20,11 +21,14 @@ cargo test --workspace
 cargo run -p meridian-verify -- /path/to/run_dir --expected-composite <64位SHA256>
 ```
 
+也可以直接用浏览器打开 `portal-demo/verify.html`，无需信任服务端，本地一键复核任意 `/proof` 存证 JSON 或本地原始三文件。
+
 ## 线上公开展示
 
 - 公开门户与透明审计入口：**https://515858.xyz**
   - `/proof` — SHA-256 账本完整性指纹
   - `/realism` — 执行真实度与滑点折价压力测试
+  - `/compare` — 多流脱敏 A/B 对照 JSON
   - `/tearsheet` — 双语可打印机构月报
 
-> **声明**：所有公开接口均为严格只读模拟追踪（`orders_submitted: false`），不提交实盘交易订单，历史或模拟数据不构成未来收益承诺。
+> **声明**：所有公开接口均为严格只读模拟追踪（`orders_submitted: false`），未提交交易订单，历史或模拟数据不构成未来收益承诺。

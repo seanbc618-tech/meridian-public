@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Meridian · Zero-Trust Offline SHA-256 Proof Verifier</title>
+<style>
+:root{--bg:#f8f9fc;--card:#fff;--ink:#111317;--muted:#525866;--line:#e4e7ef;--ok:#058374;--okbg:#e8f6f3;--bad:#c62828;--badbg:#fdecea;--accent:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding:32px 18px}
+.wrap{max-width:860px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+h1{font-size:24px;margin:0;letter-spacing:-.02em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px;box-shadow:0 2px 12px rgba(17,19,23,.04)}
+h2{font-size:17px;margin:0 0 8px}
+p{margin:0 0 12px;color:var(--muted)}
+textarea,input[type=text]{width:100%;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fbfcfe;color:var(--ink)}
+textarea{min-height:140px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+button{cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:#fff;font:600 14px/1 inherit;padding:10px 16px;border-radius:999px}
+button.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font:600 13px/1 inherit}
+.pill.ok{background:var(--okbg);color:var(--ok)}
+.pill.bad{background:var(--badbg);color:var(--bad)}
+pre,code{font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
+.out{margin-top:14px;padding:14px;border-radius:12px;background:#f4f6fa;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+td:first-child{white-space:nowrap;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
+label.file{display:block;padding:12px;border:1px dashed var(--line);border-radius:10px;background:#fbfcfe;font-size:13px}
+label.file input{display:block;margin-top:6px;width:100%}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Meridian · Zero-Trust Proof Verifier</h1>
+      <p style="margin:4px 0 0">100% browser-local WebCrypto SHA-256 verification · Zero CDNs · Zero backend trust</p>
+    </div>
+    <a href="index.html" style="color:var(--accent);text-decoration:none;font-weight:600">← Portal Showcase</a>
+  </header>
+
+  <section class="card">
+    <h2>1. Verify Published <code>/proof</code> JSON</h2>
+    <p>Paste any JSON response from <code>https://515858.xyz/proof</code> (or <code>/api/v1/public/proof?product=...</code>). Your browser recomputes <code>SHA-256(run_id|state|events|snapshots|orders_submitted)</code> locally.</p>
+    <textarea id="proofJson" placeholder='{"orders_submitted":false,"invariant_ok":true,"run_id":"run_...","files":[...],"composite_proof_sha256":"..."}'></textarea>
+    <div class="row">
+      <button id="verifyJsonBtn" type="button">Verify Proof JSON Locally</button>
+      <button id="sampleBtn" class="ghost" type="button">Load Synthetic Sample</button>
+    </div>
+    <div id="jsonOut" class="out" hidden aria-live="polite"></div>
+  </section>
+
+  <section class="card">
+    <h2>2. Verify Raw Audit Bundle Files Offline</h2>
+    <p>Select local <code>state.json</code>, <code>events.jsonl</code>, and <code>snapshots.jsonl</code> files directly from disk. Files never leave your browser.</p>
+    <input id="bundleRunId" type="text" placeholder="Run directory name (e.g. run_20261224T000000Z)"/>
+    <div class="grid">
+      <label class="file">state.json<input id="fState" type="file" accept=".json"/></label>
+      <label class="file">events.jsonl<input id="fEvents" type="file" accept=".jsonl,.json"/></label>
+      <label class="file">snapshots.jsonl<input id="fSnaps" type="file" accept=".jsonl,.json"/></label>
+    </div>
+    <div class="row">
+      <input id="expectedHash" type="text" style="flex:1;min-width:240px" placeholder="Optional expected 64-char composite_proof_sha256"/>
+      <button id="verifyFilesBtn" type="button">Hash &amp; Verify Files Locally</button>
+    </div>
+    <div id="filesOut" class="out" hidden aria-live="polite"></div>
+  </section>
+
+  <footer>Meridian Open Verification Kit · Canonical format: <code>{run_id}|{state_sha}|{events_sha}|{snapshots_sha}|false</code> · <code>orders_submitted: false</code></footer>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function sha256Hex(buf) {
+  const digest = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+}
+async function sha256Text(text) { return sha256Hex(new TextEncoder().encode(text)); }
+
+$('sampleBtn').onclick = async () => {
+  const s = await sha256Text('{"orders_submitted":false}');
+  const e = await sha256Text('{"kind":"funding","pnl_usd":1.25}\n');
+  const n = await sha256Text('{"poll_index":1,"orders_submitted":false}\n');
+  const runId = 'run_synthetic_demo_001';
+  const comp = await sha256Text(`${runId}|${s}|${e}|${n}|false`);
+  $('proofJson').value = JSON.stringify({
+    orders_submitted: false, invariant_ok: true, product_slug: 'demo', run_id: runId,
+    files: [
+      {name: 'state.json', sha256: s},
+      {name: 'events.jsonl', sha256: e},
+      {name: 'snapshots.jsonl', sha256: n}
+    ],
+    composite_proof_sha256: comp
+  }, null, 2);
+};
+
+$('verifyJsonBtn').onclick = async () => {
+  const out = $('jsonOut');
+  out.hidden = false;
+  if (!window.crypto?.subtle) { out.textContent = 'WebCrypto requires HTTPS or localhost.'; return; }
+  let p;
+  try { p = JSON.parse($('proofJson').value); } catch (err) { out.innerHTML = `<span class="pill bad">Invalid JSON</span>`; return; }
+  const names = ['state.json', 'events.jsonl', 'snapshots.jsonl'];
+  const files = Array.isArray(p.files) ? p.files : [];
+  const hashes = names.map(name => {
+    const m = files.filter(f => f && f.name === name);
+    return m.length === 1 && typeof m[0].sha256 === 'string' ? m[0].sha256 : null;
+  });
+  const okHashes = typeof p.run_id === 'string' && p.run_id.length > 0 && hashes.every(h => h && /^[a-f0-9]{64}$/.test(h));
+  if (!okHashes) { out.innerHTML = `<span class="pill bad">Incomplete or invalid file hashes</span>`; return; }
+  const canonical = `${p.run_id}|${hashes[0]}|${hashes[1]}|${hashes[2]}|${p.orders_submitted}`;
+  const computed = await sha256Text(canonical);
+  const valid = computed === p.composite_proof_sha256 && p.orders_submitted === false && p.invariant_ok !== false;
+  out.innerHTML = `<span class="pill ${valid ? 'ok' : 'bad'}">${valid ? '✓ SHA-256 Verified Locally' : '✕ Mismatch or Invariant Failed'}</span>
+    <div style="margin-top:10px"><div><b>Expected:</b> <code>${esc(p.composite_proof_sha256)}</code></div>
+    <div><b>Computed:</b> <code>${esc(computed)}</code></div>
+    <div><b>orders_submitted:</b> <code>${esc(p.orders_submitted)}</code></div></div>
+    <table><thead><tr><th>File</th><th>SHA-256</th></tr></thead><tbody>` +
+    names.map((n, i) => `<tr><td>${esc(n)}</td><td><code>${esc(hashes[i])}</code></td></tr>`).join('') + '</tbody></table>';
+};
+
+$('verifyFilesBtn').onclick = async () => {
+  const out = $('filesOut');
+  out.hidden = false;
+  if (!window.crypto?.subtle) { out.textContent = 'WebCrypto requires HTTPS or localhost.'; return; }
+  const runId = $('bundleRunId').value.trim();
+  const fs = [$('fState').files[0], $('fEvents').files[0], $('fSnaps').files[0]];
+  if (!runId || fs.some(f => !f)) { out.innerHTML = `<span class="pill bad">Provide run_id and all 3 files</span>`; return; }
+  const bufs = await Promise.all(fs.map(f => f.arrayBuffer()));
+  const stateTxt = new TextDecoder().decode(bufs[0]);
+  if (!/"orders_submitted"\s*:\s*false/.test(stateTxt)) {
+    out.innerHTML = `<span class="pill bad">state.json must declare orders_submitted: false</span>`; return;
+  }
+  const [s, e, n] = await Promise.all(bufs.map(sha256Hex));
+  const comp = await sha256Text(`${runId}|${s}|${e}|${n}|false`);
+  const exp = $('expectedHash').value.trim().toLowerCase();
+  const matched = !exp || exp === comp;
+  out.innerHTML = `<span class="pill ${matched ? 'ok' : 'bad'}">${exp ? (matched ? '✓ Matches Expected Composite Hash' : '✕ Hash Mismatch') : '✓ Computed Locally'}</span>
+    <div style="margin-top:10px"><b>composite_proof_sha256:</b> <code>${esc(comp)}</code></div>
+    <table><thead><tr><th>File</th><th>Bytes</th><th>SHA-256</th></tr></thead><tbody>
+      <tr><td>state.json</td><td>${bufs[0].byteLength}</td><td><code>${s}</code></td></tr>
+      <tr><td>events.jsonl</td><td>${bufs[1].byteLength}</td><td><code>${e}</code></td></tr>
+      <tr><td>snapshots.jsonl</td><td>${bufs[2].byteLength}</td><td><code>${n}</code></td></tr>
+    </tbody></table>`;
+};
+</script>
+</body>
+</html>
