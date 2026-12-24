@@ -29,10 +29,11 @@ cargo run -p meridian-verify -- --proof-json /path/to/proof.json
 ## 线上公开展示
 
 - 公开门户与透明审计入口：**https://515858.xyz**
-  - `/proof` — SHA-256 账本完整性指纹
+  - `/proof` — SHA-256 账本完整性指纹（支持 RFC-9110 `ETag` / `304` 条件缓存）
   - `/realism` — 执行真实度与滑点折价压力测试
-  - `/compare` — 多流脱敏 A/B 对照 JSON
+  - `/compare` — 多流脱敏 A/B 对照（含重叠窗口配对 Student-t 显著性检验）
   - `/tearsheet` — 双语可打印机构月报
-  - `/openapi.json` — OpenAPI 3.1 机器可读接口规范
+  - `/badge.svg` — 实时 SHA-256 存证与在线率 SVG 徽章
+  - `/openapi.json` — OpenAPI 3.1 机器可读接口规范（34 条路由）
 
 > **声明**：所有公开接口均为严格只读模拟追踪（`orders_submitted: false`），未提交交易订单，历史或模拟数据不构成未来收益承诺。

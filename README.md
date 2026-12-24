@@ -31,10 +31,11 @@ Or open `portal-demo/verify.html` directly in your browser to verify any `/proof
 ## Live Showcase
 
 - Public investor portal & audit endpoints: **https://515858.xyz**
-  - `/proof` — SHA-256 cryptographic commitment JSON
+  - `/proof` — SHA-256 cryptographic commitment JSON (RFC-9110 `ETag` / `304`)
   - `/realism` — Execution realism & haircut stress audit JSON
-  - `/compare` — Side-by-side redacted A/B strategy comparison JSON
+  - `/compare` — Side-by-side redacted A/B comparison with paired Student-t overlap significance
   - `/tearsheet` — Bilingual printable institutional tearsheet
-  - `/openapi.json` — OpenAPI 3.1 machine-readable API specification
+  - `/badge.svg` — Live verified proof & uptime SVG badge
+  - `/openapi.json` — OpenAPI 3.1 machine-readable API specification (34 routes)
 
 > **Note:** All public reporting endpoints are strictly read-only (`orders_submitted: false`). Historical or simulated telemetry does not guarantee future returns.
