@@ -210,11 +210,18 @@ mod tests {
     }
 
     fn temp_dir() -> std::path::PathBuf {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static COUNTER: AtomicU64 = AtomicU64::new(0);
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let dir = std::env::temp_dir().join(format!("meridian_shadow_{nanos}"));
+        let id = COUNTER.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!(
+            "meridian_shadow_{}_{}_{id}",
+            std::process::id(),
+            nanos
+        ));
         fs::create_dir(&dir).unwrap();
         dir
     }
