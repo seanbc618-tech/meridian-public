@@ -70,6 +70,17 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px}
     <div id="filesOut" class="out" hidden aria-live="polite"></div>
   </section>
 
+  <section class="card">
+    <h2>3. Batch Verify Multiple <code>/proof</code> JSON Files &amp; Export Audit Receipt</h2>
+    <p>Select multiple saved <code>/proof</code> JSON files at once (e.g., an entire multi-stream fleet) to verify every stream locally in parallel and export a timestamped JSON receipt.</p>
+    <label class="file">Select multiple proof JSON files<input id="fBatch" type="file" accept=".json" multiple/></label>
+    <div class="row">
+      <button id="verifyBatchBtn" type="button">Verify Selected Proofs</button>
+      <button id="downloadBatchReceiptBtn" class="ghost" type="button" hidden>Download Audit Receipt JSON</button>
+    </div>
+    <div id="batchOut" class="out" hidden aria-live="polite"></div>
+  </section>
+
   <footer>Meridian Open Verification Kit · Canonical format: <code>{run_id}|{state_sha}|{events_sha}|{snapshots_sha}|false</code> · <code>orders_submitted: false</code></footer>
 </div>
 <script>
@@ -146,6 +157,61 @@ $('verifyFilesBtn').onclick = async () => {
       <tr><td>events.jsonl</td><td>${bufs[1].byteLength}</td><td><code>${e}</code></td></tr>
       <tr><td>snapshots.jsonl</td><td>${bufs[2].byteLength}</td><td><code>${n}</code></td></tr>
     </tbody></table>`;
+};
+
+let lastBatchReceipt = null;
+async function verifySingleProofObj(p, fallbackName) {
+  const names = ['state.json', 'events.jsonl', 'snapshots.jsonl'];
+  const files = Array.isArray(p?.files) ? p.files : [];
+  const hashes = names.map(name => {
+    const m = files.filter(f => f && f.name === name);
+    return m.length === 1 && typeof m[0].sha256 === 'string' ? m[0].sha256.toLowerCase() : null;
+  });
+  if (typeof p?.run_id !== 'string' || !p.run_id || !hashes.every(h => h && /^[a-f0-9]{64}$/.test(h))) {
+    return {ok: false, label: p?.product_slug || fallbackName, run_id: p?.run_id || null, computed: null, error: 'invalid_hashes'};
+  }
+  const computed = await sha256Text(`${p.run_id}|${hashes[0]}|${hashes[1]}|${hashes[2]}|false`);
+  const ok = computed === String(p.composite_proof_sha256 || '').toLowerCase() && p.orders_submitted === false && p.invariant_ok !== false;
+  return {ok, label: p.product_slug || fallbackName, run_id: p.run_id, orders_submitted: p.orders_submitted, computed, error: ok ? null : 'mismatch_or_invariant'};
+}
+
+$('verifyBatchBtn').onclick = async () => {
+  const out = $('batchOut');
+  const dlBtn = $('downloadBatchReceiptBtn');
+  out.hidden = false;
+  dlBtn.hidden = true;
+  lastBatchReceipt = null;
+  if (!window.crypto?.subtle) { out.textContent = 'WebCrypto requires HTTPS or localhost.'; return; }
+  const files = Array.from($('fBatch').files || []);
+  if (!files.length) { out.innerHTML = '<span class="pill bad">Select at least one proof JSON file</span>'; return; }
+  const rows = await Promise.all(files.map(async f => {
+    try { return await verifySingleProofObj(JSON.parse(await f.text()), f.name); }
+    catch { return {ok: false, label: f.name, run_id: null, computed: null, error: 'invalid_json'}; }
+  }));
+  const passed = rows.filter(r => r.ok).length;
+  lastBatchReceipt = {
+    verified_at_utc: new Date().toISOString(),
+    orders_submitted: false,
+    all_passed: passed === rows.length,
+    passed_count: passed,
+    total_count: rows.length,
+    streams: rows
+  };
+  dlBtn.hidden = false;
+  out.innerHTML = `<span class="pill ${lastBatchReceipt.all_passed ? 'ok' : 'bad'}">${passed}/${rows.length} ${lastBatchReceipt.all_passed ? 'All Proofs Verified Locally' : 'Verification Failed'}</span>
+    <table><thead><tr><th>Stream / File</th><th>Run ID</th><th>Computed SHA-256</th><th>Result</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${esc(r.label)}</td><td><code>${esc(r.run_id || '—')}</code></td><td><code>${esc(r.computed ? r.computed.slice(0, 16) : '—')}</code></td><td style="color:${r.ok ? 'var(--ok)' : 'var(--bad)'};font-weight:600">${r.ok ? 'PASS' : esc(r.error)}</td></tr>`).join('') + '</tbody></table>';
+};
+
+$('downloadBatchReceiptBtn').onclick = () => {
+  if (!lastBatchReceipt) return;
+  const blob = new Blob([JSON.stringify(lastBatchReceipt, null, 2) + '\n'], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'meridian-fleet-audit-receipt.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 </script>
 </body>
