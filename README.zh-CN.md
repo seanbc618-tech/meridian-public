@@ -24,6 +24,7 @@
 cargo test --workspace
 cargo run -p meridian-verify -- /path/to/run_dir --expected-composite <64位SHA256>
 cargo run -p meridian-verify -- --proof-json /path/to/proof.json
+cargo run -p meridian-verify -- --dd-pack /path/to/investor_dd_room
 cargo run -p meridian-verify -- --batch /path/to/proof_a.json /path/to/run_b_dir
 bash scripts/verify_live_fleet.sh https://515858.xyz
 ```

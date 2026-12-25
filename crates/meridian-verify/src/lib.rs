@@ -1,6 +1,9 @@
 //! Zero-dependency FIPS-180-4 SHA-256, RFC-2104 HMAC-SHA256, constant-time equality,
 //! and offline track-record composite proof verification for Meridian audit bundles.
 
+pub mod dd_pack;
+pub use dd_pack::{verify_dd_pack, DdPackVerification};
+
 use std::{
     fs::{self, File},
     io::{self, Read},
