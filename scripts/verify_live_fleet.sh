@@ -70,5 +70,19 @@ if not svg.lstrip().startswith("<svg") or "</svg>" not in svg:
     sys.exit("FAIL [alpha-badge.svg]: invalid SVG payload")
 print(f"[PASS] {'alpha-badge.svg':<20} svg_bytes={len(svg)}")
 
-print(f"FLEET AUDIT PASSED: {passed}/{len(streams)} streams + redacted alpha shadow verified against {base} (orders_submitted=false)")
+tearsheet_req = urllib.request.Request(f"{base}/alpha-tearsheet?lang=en", headers={"Accept": "text/html", "User-Agent": headers["User-Agent"]})
+with urllib.request.urlopen(tearsheet_req, timeout=15) as resp:
+    ts_html = resp.read().decode("utf-8")
+if "<html" not in ts_html.lower() or "orders_submitted" not in ts_html.lower():
+    sys.exit("FAIL [alpha-tearsheet]: missing expected redacted tearsheet content")
+print(f"[PASS] {'alpha-tearsheet':<20} html_bytes={len(ts_html)}")
+
+waitlist = fetch_json(f"{base}/api/v1/public/enterprise/waitlist/status")
+if waitlist.get("orders_submitted") is not False or waitlist.get("seat_cap") != 5:
+    sys.exit("FAIL [enterprise/waitlist]: unexpected seat_cap or orders_submitted")
+if not isinstance(waitlist.get("seats_remaining"), int) or not (0 <= waitlist["seats_remaining"] <= 5):
+    sys.exit("FAIL [enterprise/waitlist]: invalid seats_remaining")
+print(f"[PASS] {'enterprise/waitlist':<20} seats_remaining={waitlist['seats_remaining']}/{waitlist['seat_cap']}")
+
+print(f"FLEET AUDIT PASSED: {passed}/{len(streams)} streams + redacted alpha shadow/tearsheet/waitlist verified against {base} (orders_submitted=false)")
 PY
