@@ -33,6 +33,19 @@ bash scripts/verify_live_fleet.sh https://515858.xyz
 
 Or open `portal-demo/verify.html` directly in your browser to verify any `/proof` JSON or raw `state.json` / `events.jsonl` / `snapshots.jsonl` bundle locally without trusting any backend.
 
+## Verify a shadow journal offline
+
+Use either command for the same journal. The directory form looks for `shadow_journal.jsonl`. Both reject a symlinked journal.
+
+```bash
+cargo run -p meridian-verify -- --shadow-dir ./shadow
+cargo run -p meridian-verify -- --shadow-journal ./shadow/shadow_journal.jsonl
+```
+
+The verifier checks each line's original payload bytes against the trailing `event_hash` using SHA-256. It checks that `seq` starts at zero and increments by one, `prev_hash` links to the preceding event (64 zeros at genesis), and `orders_submitted` is false. On success it prints `events_verified`, `orders_submitted_all_false`, and `final_chain_hash`.
+
+If a DD pack includes `alpha_shadow/summary.json`, `--dd-pack` checks its manifest entry and requires `orders_submitted: false`, `redacted: true`, `verified: true`, and a 64-digit hexadecimal `final_chain_hash`. Compare that hash with the journal result to confirm they match.
+
 ## Live Showcase
 
 - Public investor portal & audit endpoints: **https://515858.xyz**

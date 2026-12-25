@@ -31,6 +31,19 @@ bash scripts/verify_live_fleet.sh https://515858.xyz
 
 也可以直接用浏览器打开 `portal-demo/verify.html`，无需信任服务端，本地一键复核任意 `/proof` 存证 JSON 或本地原始三文件。
 
+## 离线核验影子日志
+
+以下两条命令任选一条。按目录核验时，程序会读取其中的 `shadow_journal.jsonl`。两种方式都拒绝指向日志文件的符号链接。
+
+```bash
+cargo run -p meridian-verify -- --shadow-dir ./shadow
+cargo run -p meridian-verify -- --shadow-journal ./shadow/shadow_journal.jsonl
+```
+
+程序逐行按原始载荷字节复算 SHA-256，与行尾的 `event_hash` 比对。同时检查 `seq` 从 0 开始逐条加 1，`prev_hash` 与上一条事件哈希一致（首条为 64 个 0），且每条的 `orders_submitted` 均为 false。核验通过后输出 `events_verified`、`orders_submitted_all_false` 和 `final_chain_hash`。
+
+如果 DD 包含有 `alpha_shadow/summary.json`，`--dd-pack` 会核对清单中的校验和，并检查摘要中的 `orders_submitted: false`、`redacted: true`、`verified: true` 及 64 位十六进制的 `final_chain_hash`。将该哈希与日志核验结果比对，即可确认两者是否一致。
+
 ## 线上公开展示
 
 - 公开门户与透明审计入口：**https://515858.xyz**

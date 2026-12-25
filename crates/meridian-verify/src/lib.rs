@@ -2,7 +2,9 @@
 //! and offline track-record composite proof verification for Meridian audit bundles.
 
 pub mod dd_pack;
+pub mod shadow;
 pub use dd_pack::{verify_dd_pack, DdPackVerification};
+pub use shadow::{verify_shadow_dir, verify_shadow_journal, ShadowChainSummary};
 
 use std::{
     fs::{self, File},

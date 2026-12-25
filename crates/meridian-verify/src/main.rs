@@ -1,4 +1,6 @@
-use meridian_verify::{ct_eq, verify_bundle, verify_dd_pack, verify_proof_json};
+use meridian_verify::{
+    ct_eq, verify_bundle, verify_dd_pack, verify_proof_json, verify_shadow_dir, verify_shadow_journal,
+};
 use std::{env, path::Path, process};
 
 fn usage() -> ! {
@@ -6,6 +8,8 @@ fn usage() -> ! {
     eprintln!("  meridian-verify <run_dir> [--expected-composite <sha256_hex>]");
     eprintln!("  meridian-verify --proof-json <proof.json> [--expected-composite <sha256_hex>]");
     eprintln!("  meridian-verify --dd-pack <pack_dir> [--expected-pack <sha256_hex>]");
+    eprintln!("  meridian-verify --shadow-dir <DIR>");
+    eprintln!("  meridian-verify --shadow-journal <PATH>");
     eprintln!("  meridian-verify --batch <path1> [path2 ...]");
     process::exit(2);
 }
@@ -52,6 +56,29 @@ fn main() {
     }
     if args[0] == "--batch" {
         run_batch(&args[1..]);
+    }
+    if matches!(args[0].as_str(), "--shadow-dir" | "--shadow-journal") {
+        if args.len() != 2 {
+            usage();
+        }
+        let path = Path::new(&args[1]);
+        let result = if args[0] == "--shadow-dir" {
+            verify_shadow_dir(path)
+        } else {
+            verify_shadow_journal(path)
+        };
+        match result {
+            Ok(r) => {
+                println!("events_verified: {}", r.events_verified);
+                println!("orders_submitted_all_false: {}", r.orders_submitted_all_false);
+                println!("final_chain_hash: {}", r.final_chain_hash);
+                return;
+            }
+            Err(e) => {
+                eprintln!("SHADOW VERIFICATION FAILED: {e}");
+                process::exit(1);
+            }
+        }
     }
     if args[0] == "--dd-pack" {
         if args.len() < 2 {

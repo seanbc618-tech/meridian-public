@@ -1,10 +1,13 @@
 //! Zero-dependency offline verification of Meridian Investor Due-Diligence Data Rooms.
+use crate::shadow::{hash_field, parse_fields};
 use crate::{ct_eq, hex_encode, sha256, verify_proof_json, Sha256};
 use std::{
     fs::{self, File},
     io::{self, Read},
     path::{Component, Path},
 };
+
+const SHADOW_SUMMARY: &str = "alpha_shadow/summary.json";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DdPackVerification {
@@ -95,6 +98,23 @@ fn hash_regular_file(path: &Path) -> io::Result<(u64, String)> {
     Ok((bytes, hex_encode(&h.finish())))
 }
 
+fn check_shadow_summary(text: &str) -> io::Result<()> {
+    let fields = parse_fields(text).map_err(|e| err_data(format!("{SHADOW_SUMMARY}: {e}")))?;
+    for (key, expected) in [
+        ("orders_submitted", "false"),
+        ("redacted", "true"),
+        ("verified", "true"),
+    ] {
+        if fields.get(key) != Some(&expected) {
+            return Err(err_data(format!("{SHADOW_SUMMARY}: {key} must be {expected}")));
+        }
+    }
+    if hash_field(&fields, "final_chain_hash").is_none() {
+        return Err(err_data(format!("{SHADOW_SUMMARY}: invalid final_chain_hash")));
+    }
+    Ok(())
+}
+
 /// Independently verify every file, stream proof, and composite `pack_sha256`
 /// inside a Meridian Investor Due-Diligence Data Room directory.
 pub fn verify_dd_pack(pack_dir: &Path) -> io::Result<DdPackVerification> {
@@ -115,21 +135,43 @@ pub fn verify_dd_pack(pack_dir: &Path) -> io::Result<DdPackVerification> {
     let entries = parse_manifest_entries(&text)?;
     let mut canonical = String::new();
     let mut proofs_verified = 0usize;
+    let mut summary_verified = false;
 
     for (rel, exp_bytes, exp_sha) in &entries {
         validate_rel_path(rel)?;
         let target = pack_dir.join(rel);
-        let (got_bytes, got_sha) = hash_regular_file(&target)?;
+        // Validate the same summary bytes committed by the manifest.
+        let summary = if Path::new(rel) == Path::new(SHADOW_SUMMARY) {
+            if !fs::symlink_metadata(pack_dir.join("alpha_shadow"))?.is_dir()
+                || !fs::symlink_metadata(&target)?.is_file()
+            {
+                return Err(err_data(format!("{rel}: expected regular file, symlinks rejected")));
+            }
+            Some(fs::read_to_string(&target)?)
+        } else {
+            None
+        };
+        let (got_bytes, got_sha) = match &summary {
+            Some(text) => (text.len() as u64, hex_encode(&sha256(text.as_bytes()))),
+            None => hash_regular_file(&target)?,
+        };
         if got_bytes != *exp_bytes || !ct_eq(got_sha.as_bytes(), exp_sha.as_bytes()) {
             return Err(err_data(format!(
                 "{rel}: checksum or size mismatch (expected {exp_sha}, got {got_sha})"
             )));
+        }
+        if let Some(text) = summary {
+            check_shadow_summary(&text)?;
+            summary_verified = true;
         }
         if rel.ends_with("/proof.json") {
             verify_proof_json(&target)?;
             proofs_verified += 1;
         }
         canonical.push_str(&format!("{rel}|{exp_bytes}|{exp_sha}\n"));
+    }
+    if !summary_verified && pack_dir.join(SHADOW_SUMMARY).try_exists()? {
+        return Err(err_data(format!("{SHADOW_SUMMARY} missing from manifest")));
     }
     canonical.push_str("|orders_submitted=false");
     let computed_pack = hex_encode(&sha256(canonical.as_bytes()));
@@ -151,6 +193,45 @@ pub fn verify_dd_pack(pack_dir: &Path) -> io::Result<DdPackVerification> {
 mod tests {
     use super::*;
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn dd_pack_validates_checksummed_shadow_summary() {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("meridian_dd_shadow_{nanos}"));
+        fs::create_dir_all(dir.join("alpha_shadow")).unwrap();
+        let chain = "ab".repeat(32);
+        let valid = format!(
+            r#"{{"orders_submitted": false, "redacted": true, "verified": true, "final_chain_hash": "{chain}"}}"#
+        );
+        // Rebuild both checksums for each case so only the field checks can fail.
+        let verify = |summary: &str| {
+            fs::write(dir.join(SHADOW_SUMMARY), summary).unwrap();
+            let bytes = summary.len();
+            let digest = hex_encode(&sha256(summary.as_bytes()));
+            let canonical = format!("{SHADOW_SUMMARY}|{bytes}|{digest}\n|orders_submitted=false");
+            let pack = hex_encode(&sha256(canonical.as_bytes()));
+            let manifest = format!(
+                r#"{{"orders_submitted":false,"files":[{{"path":"{SHADOW_SUMMARY}","bytes":{bytes},"sha256":"{digest}"}}],"pack_sha256":"{pack}"}}"#
+            );
+            fs::write(dir.join("manifest_sha256.json"), manifest).unwrap();
+            verify_dd_pack(&dir)
+        };
+        assert_eq!(verify(&valid).unwrap().files_verified, 1);
+        for (summary, field) in [
+            (valid.replace("false", "true"), "orders_submitted"),
+            (valid.replacen("true", "false", 1), "redacted"),
+            (valid.replace("verified", "missing"), "verified"),
+            (valid.replace(r#""verified": true"#, r#""nested": {"verified": true}"#), "verified"),
+            (valid.replace(&chain, &"g".repeat(64)), "final_chain_hash"),
+            (valid.replace(&chain, "abc"), "final_chain_hash"),
+        ] {
+            assert!(verify(&summary).unwrap_err().to_string().contains(field));
+        }
+        fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn dd_pack_verification_validates_files_proofs_and_rejects_tamper() {
