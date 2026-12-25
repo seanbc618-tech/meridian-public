@@ -47,12 +47,14 @@ cargo run -p meridian-verify -- --shadow-journal ./shadow/shadow_journal.jsonl
 ## 线上公开展示
 
 - 公开门户与透明审计入口：**https://515858.xyz**
+  - `/guide` — 双语零基础小白入门指南（`?lang=zh|en`）
   - `/proof` — SHA-256 账本完整性指纹（支持 RFC-9110 `ETag` / `304` 条件缓存）
   - `/realism` — 执行真实度与滑点折价压力测试
   - `/compare` — 多流脱敏 A/B 对照（含重叠窗口配对 Student-t 显著性检验）
   - `/tearsheet` — 双语可打印机构月报
-  - `/badge.svg` — 实时 SHA-256 存证与在线率 SVG 徽章
+  - `/badge.svg` 与 `/alpha-badge.svg` — 实时 SHA-256 存证及黑盒影子脱敏 SVG 徽章
   - `/api/v1/public/fleet` — 多流脱敏舰队健康与存证摘要 JSON（支持 `ETag` / `304`）
-  - `/openapi.json` — OpenAPI 3.1 机器可读接口规范（36 条路由）
+  - `/api/v1/public/alpha/shadow` — 严格脱敏黑盒影子状态、SHA-256 链哈希与下采样净值曲线
+  - `/openapi.json` — OpenAPI 3.1 机器可读接口规范（41 条路由）
 
 > **声明**：所有公开接口均为严格只读模拟追踪（`orders_submitted: false`），未提交交易订单，历史或模拟数据不构成未来收益承诺。

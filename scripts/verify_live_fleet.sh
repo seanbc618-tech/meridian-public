@@ -46,5 +46,29 @@ for row in streams:
     passed += 1
     print(f"[PASS] {slug:<20} run_id={run_id:<28} sha256={computed[:16]}")
 
-print(f"FLEET AUDIT PASSED: {passed}/{len(streams)} streams verified against {base} (orders_submitted=false)")
+alpha = fetch_json(f"{base}/api/v1/public/alpha/shadow")
+if alpha.get("orders_submitted") is not False or alpha.get("redacted") is not True:
+    sys.exit("FAIL [alpha/shadow]: expected orders_submitted=false and redacted=true")
+if alpha.get("verified") is not True or alpha.get("orders_submitted_all_false") is not True:
+    sys.exit(f"FAIL [alpha/shadow]: integrity check failed (state={alpha.get('state')})")
+if alpha.get("configured") is True:
+    chain = str(alpha.get("final_chain_hash") or "").lower()
+    if len(chain) != 64 or any(c not in "0123456789abcdef" for c in chain):
+        sys.exit(f"FAIL [alpha/shadow]: invalid 64-hex final_chain_hash: {chain!r}")
+    curve = alpha.get("equity_curve") or []
+    allowed_keys = {"elapsed_hours", "realized_net_usd", "mtm_net_usd", "drawdown_pct"}
+    if not isinstance(curve, list) or any(not isinstance(pt, dict) or set(pt.keys()) != allowed_keys for pt in curve):
+        sys.exit("FAIL [alpha/shadow]: unexpected equity_curve point schema")
+    print(f"[PASS] {'alpha/shadow':<20} state={alpha.get('state'):<28} chain={chain[:16]} curve={len(curve)}pts")
+else:
+    print(f"[PASS] {'alpha/shadow':<20} state={alpha.get('state'):<28} (standby)")
+
+badge_req = urllib.request.Request(f"{base}/alpha-badge.svg", headers={"Accept": "image/svg+xml", "User-Agent": headers["User-Agent"]})
+with urllib.request.urlopen(badge_req, timeout=15) as resp:
+    svg = resp.read().decode("utf-8")
+if not svg.lstrip().startswith("<svg") or "</svg>" not in svg:
+    sys.exit("FAIL [alpha-badge.svg]: invalid SVG payload")
+print(f"[PASS] {'alpha-badge.svg':<20} svg_bytes={len(svg)}")
+
+print(f"FLEET AUDIT PASSED: {passed}/{len(streams)} streams + redacted alpha shadow verified against {base} (orders_submitted=false)")
 PY
