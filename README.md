@@ -54,9 +54,9 @@ If a DD pack includes `alpha_shadow/summary.json`, `--dd-pack` checks its manife
   - `/realism` — Execution realism & haircut stress audit JSON
   - `/compare` — Side-by-side redacted A/B comparison with paired Student-t overlap significance
   - `/tearsheet` — Bilingual printable institutional tearsheet
-  - `/badge.svg` & `/alpha-badge.svg` — Live verified proof & redacted black-box shadow SVG badges
+  - `/badge.svg`, `/alpha-badge.svg`, & `/share-card.svg` — Live verified proof badges and 1200×630 OpenGraph share card SVG (`ETag` / `304`)
   - `/api/v1/public/fleet` — Redacted multi-stream fleet health & SHA-256 status JSON (`ETag` / `304`)
-  - `/api/v1/public/alpha/shadow` — Redacted black-box shadow status, SHA-256 chain hash, and downsampled equity curve
-  - `/openapi.json` — OpenAPI 3.1 machine-readable API specification (41 routes)
+  - `/api/v1/public/alpha/shadow` — Redacted multi-session black-box shadow status, SHA-256 chain hash, rolling 4h health badge, and downsampled equity curve
+  - `/openapi.json` — OpenAPI 3.1 machine-readable API specification (55 routes)
 
 > **Note:** All public reporting endpoints are strictly read-only (`orders_submitted: false`). Historical or simulated telemetry does not guarantee future returns.
